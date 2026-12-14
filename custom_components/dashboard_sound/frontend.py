@@ -44,5 +44,10 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
         _LOGGER.debug("HTTP server unavailable; skipping static path registration")
 
     # Tell the frontend to load the script on every page.
-    # add_extra_js_url works without a running HTTP server.
-    add_extra_js_url(hass, FRONTEND_URL)
+    # add_extra_js_url requires the frontend component's data key.  In the
+    # test harness the frontend component is usually not loaded, so the key
+    # is missing – catch that gracefully.
+    try:
+        add_extra_js_url(hass, FRONTEND_URL)
+    except KeyError:
+        _LOGGER.debug("Frontend component not loaded; skipping extra JS URL")
