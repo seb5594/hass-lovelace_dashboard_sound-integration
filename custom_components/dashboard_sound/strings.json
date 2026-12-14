@@ -21,16 +21,16 @@
       },
       "add_mapping": {
         "title": "Add sound mapping",
-        "description": "Assign an audio file to a dashboard. The **path** is the URL path shown in the browser, e.g. `/lovelace/0` or `/dashboard-living-room`.\n\nSound files go in `/config/www/` and are reachable at `/local/<filename>`.",
+        "description": "Assign an audio file to a dashboard.\n\nSelect a dashboard from the dropdown or type a custom path. Sound files from `/config/www/` are listed automatically — you can also enter any URL manually.",
         "data": {
-          "dashboard_path": "Dashboard path",
-          "sound_url": "Sound URL",
+          "dashboard_path": "Dashboard",
+          "sound_url": "Sound file",
           "volume": "Volume",
           "loop": "Loop"
         },
         "data_description": {
-          "dashboard_path": "URL path of the target dashboard, e.g. /lovelace/0",
-          "sound_url": "URL of the audio file, e.g. /local/sounds/jingle.mp3",
+          "dashboard_path": "Select a dashboard or type a path, e.g. /lovelace/0",
+          "sound_url": "Select a file from /config/www/ or type a URL",
           "volume": "Playback volume (0 – 100 %)",
           "loop": "Repeat the sound continuously"
         }
@@ -43,16 +43,16 @@
       },
       "edit_mapping_detail": {
         "title": "Edit sound mapping",
-        "description": "Change the settings of the selected mapping.",
+        "description": "Change the settings of the selected mapping.\n\nSelect a dashboard or sound file from the dropdown, or type a custom value.",
         "data": {
-          "dashboard_path": "Dashboard path",
-          "sound_url": "Sound URL",
+          "dashboard_path": "Dashboard",
+          "sound_url": "Sound file",
           "volume": "Volume",
           "loop": "Loop"
         },
         "data_description": {
-          "dashboard_path": "URL path of the target dashboard, e.g. /lovelace/0",
-          "sound_url": "URL of the audio file, e.g. /local/sounds/jingle.mp3",
+          "dashboard_path": "Select a dashboard or type a path, e.g. /lovelace/0",
+          "sound_url": "Select a file from /config/www/ or type a URL",
           "volume": "Playback volume (0 – 100 %)",
           "loop": "Repeat the sound continuously"
         }
