@@ -1,4 +1,7 @@
 <!-- header:begin (generated from project metadata) -->
+<p align="center">
+  <img src="images/logo.png" alt="Dashboard Sound Logo" width="180">
+</p>
 <h1 align="center">Dashboard Sound</h1>
 
 <p align="center">
