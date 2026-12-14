@@ -23,19 +23,26 @@ _JS_PATH = str(Path(__file__).parent / "frontend" / "dashboard-sound.js")
 async def async_register_frontend(hass: HomeAssistant) -> None:
     """Serve the JS file and register it as an extra frontend module."""
 
-    # Register the static path so the browser can fetch the script.
-    # async_register_static_paths (HA ≥ 2024.7) is preferred; fall back to
-    # the synchronous variant for HA 2024.4 – 2024.6.
-    try:
-        from homeassistant.components.http import StaticPathConfig  # noqa: F811
+    # hass.http is None during unit tests (no HTTP server running).
+    # Skip static-path registration in that case; the WebSocket API and
+    # domain logic are still testable without a running server.
+    if hass.http is not None:
+        # Register the static path so the browser can fetch the script.
+        # async_register_static_paths (HA ≥ 2024.7) is preferred; fall back
+        # to the synchronous variant for HA 2024.4 – 2024.6.
+        try:
+            from homeassistant.components.http import StaticPathConfig
 
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig(FRONTEND_URL, _JS_PATH, False)]
-        )
-    except (ImportError, AttributeError):
-        hass.http.register_static_path(FRONTEND_URL, _JS_PATH, False)
+            await hass.http.async_register_static_paths(
+                [StaticPathConfig(FRONTEND_URL, _JS_PATH, False)]
+            )
+        except (ImportError, AttributeError):
+            hass.http.register_static_path(FRONTEND_URL, _JS_PATH, False)
+
+        _LOGGER.debug("Frontend module registered at %s", FRONTEND_URL)
+    else:
+        _LOGGER.debug("HTTP server unavailable; skipping static path registration")
 
     # Tell the frontend to load the script on every page.
+    # add_extra_js_url works without a running HTTP server.
     add_extra_js_url(hass, FRONTEND_URL)
-
-    _LOGGER.debug("Frontend module registered at %s", FRONTEND_URL)
