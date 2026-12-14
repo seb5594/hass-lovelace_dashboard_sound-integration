@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2026.12.14.1
+
+- ✏️ Edit existing sound mappings via the options flow.
+- 📋 Dynamic dashboard selector — available dashboards are discovered automatically.
+- 🎵 Dynamic sound file selector — audio files from `/config/www/` are listed automatically.
+- 🔄 Both selectors support custom free-text input as fallback.
+
 ## 2026.12.14
 
 - ✨ Initial release.
