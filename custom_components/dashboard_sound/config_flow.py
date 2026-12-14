@@ -4,9 +4,9 @@
 * **OptionsFlow** – add, edit and remove dashboard ↔ sound mappings via
   the integration's *Configure* button in *Settings → Integrations*.
 
-Both dashboard and sound selectors are dynamic: dashboards are discovered
-from the Lovelace component, and audio files are scanned from ``/config/www/``.
-Each selector allows free-text input for paths not found automatically.
+Dashboards are discovered from the Lovelace component.  Audio files are
+selected through an interactive folder browser that navigates the
+``/config/www/`` directory tree one level at a time.
 """
 
 from __future__ import annotations
@@ -37,6 +37,9 @@ from .const import DATA_REGISTRY, DEFAULT_LOOP, DEFAULT_VOLUME, DOMAIN, MAX_VOLU
 from .sound_registry import SoundRegistry
 
 _AUDIO_SUFFIXES = frozenset({".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".webm"})
+
+_NAV_DIR_PREFIX = "__dir__/"
+_NAV_UP = "__up__"
 
 
 # ---------------------------------------------------------------------------
@@ -74,39 +77,48 @@ def _discover_dashboards(hass: HomeAssistant) -> list[dict[str, str]]:
     return sorted(result, key=lambda o: o["label"])
 
 
-def _discover_sound_files_sync(www_path: str) -> list[dict[str, str]]:
-    """Scan the www directory for audio files (runs in executor)."""
-    www = Path(www_path)
-    result: list[dict[str, str]] = []
+def _scan_directory_sync(
+    www_root: str, relative_dir: str
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Scan a single directory level for subfolders and audio files."""
+    root = Path(www_root)
+    target = root / relative_dir if relative_dir else root
 
-    if not www.is_dir():
-        return result
+    folders: list[dict[str, str]] = []
+    files: list[dict[str, str]] = []
 
-    for item in www.rglob("*"):
-        if item.is_file() and item.suffix.lower() in _AUDIO_SUFFIXES:
-            rel = item.relative_to(www)
-            result.append({"value": f"/local/{rel}", "label": str(rel)})
+    if not target.is_dir():
+        return folders, files
 
-    return sorted(result, key=lambda o: o["label"])
+    try:
+        entries = sorted(target.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return folders, files
+
+    for entry in entries:
+        if entry.name.startswith("."):
+            continue
+        if entry.is_dir():
+            rel = str(entry.relative_to(root))
+            folders.append({
+                "value": f"{_NAV_DIR_PREFIX}{rel}",
+                "label": f"\U0001f4c1 {entry.name}",
+            })
+        elif entry.is_file():
+            rel = entry.relative_to(root)
+            icon = "\U0001f3b5" if entry.suffix.lower() in _AUDIO_SUFFIXES else "\U0001f4c4"
+            files.append({
+                "value": f"/local/{rel}",
+                "label": f"{icon} {entry.name}",
+            })
+
+    return folders, files
 
 
 def _build_dashboard_selector(
     options: list[dict[str, str]],
 ) -> SelectSelector:
     """Create a dropdown selector for dashboards (with custom value fallback)."""
-    return SelectSelector(
-        SelectSelectorConfig(
-            options=options,
-            custom_value=True,
-            mode=SelectSelectorMode.DROPDOWN,
-        )
-    )
-
-
-def _build_sound_selector(
-    options: list[dict[str, str]],
-) -> SelectSelector:
-    """Create a dropdown selector for audio files (with custom value fallback)."""
     return SelectSelector(
         SelectSelectorConfig(
             options=options,
@@ -161,12 +173,19 @@ _VOLUME_SELECTOR = NumberSelector(
 
 
 class DashboardSoundOptionsFlow(OptionsFlow):
-    """Multi-step flow: menu → add / edit / remove mappings."""
+    """Multi-step flow: menu → add / edit / remove mappings.
+
+    Sound file selection uses an interactive folder browser that lets the
+    user navigate through ``/config/www/`` one directory at a time.
+    """
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         super().__init__()
         self._entry = config_entry
         self._edit_mapping_id: str | None = None
+        self._browse_current_dir: str = ""
+        self._browse_origin: str = "add"
+        self._pending_data: dict[str, Any] = {}
 
     @property
     def _registry(self) -> SoundRegistry:
@@ -188,36 +207,32 @@ class DashboardSoundOptionsFlow(OptionsFlow):
     async def async_step_add_mapping(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Collect dashboard path, sound URL, volume and loop preference."""
+        """Collect dashboard path, volume and loop – then open file browser."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
             path = user_input.get("dashboard_path", "").strip()
-            url = user_input.get("sound_url", "").strip()
 
             if not path:
                 errors["dashboard_path"] = "path_required"
-            if not url:
-                errors["sound_url"] = "url_required"
 
             if not errors:
-                await self._registry.async_add(
-                    dashboard_path=path,
-                    sound_url=url,
-                    volume=int(user_input.get("volume", DEFAULT_VOLUME)),
-                    loop=user_input.get("loop", DEFAULT_LOOP),
-                )
-                return self.async_create_entry(data={})
+                self._pending_data = {
+                    "dashboard_path": path,
+                    "volume": user_input.get("volume", DEFAULT_VOLUME),
+                    "loop": user_input.get("loop", DEFAULT_LOOP),
+                }
+                self._browse_origin = "add"
+                self._browse_current_dir = ""
+                return await self.async_step_browse_sound()
 
         dashboard_opts = _discover_dashboards(self.hass)
-        sound_opts = await self.hass.async_add_executor_job(
-            _discover_sound_files_sync, self.hass.config.path("www")
-        )
 
         schema = vol.Schema(
             {
-                vol.Required("dashboard_path"): _build_dashboard_selector(dashboard_opts),
-                vol.Required("sound_url"): _build_sound_selector(sound_opts),
+                vol.Required("dashboard_path"): _build_dashboard_selector(
+                    dashboard_opts
+                ),
                 vol.Optional("volume", default=DEFAULT_VOLUME): _VOLUME_SELECTOR,
                 vol.Optional("loop", default=DEFAULT_LOOP): BooleanSelector(),
             }
@@ -244,9 +259,7 @@ class DashboardSoundOptionsFlow(OptionsFlow):
             m["id"]: f"{m['dashboard_path']}  →  {m['sound_url']}"
             for m in mappings
         }
-        schema = vol.Schema(
-            {vol.Required("mapping_id"): vol.In(options)}
-        )
+        schema = vol.Schema({vol.Required("mapping_id"): vol.In(options)})
         return self.async_show_form(
             step_id="edit_mapping",
             data_schema=schema,
@@ -266,32 +279,33 @@ class DashboardSoundOptionsFlow(OptionsFlow):
 
         if user_input is not None:
             path = user_input.get("dashboard_path", "").strip()
-            url = user_input.get("sound_url", "").strip()
 
             if not path:
                 errors["dashboard_path"] = "path_required"
-            if not url:
-                errors["sound_url"] = "url_required"
 
             if not errors:
-                await self._registry.async_update(
-                    self._edit_mapping_id,  # type: ignore[arg-type]
-                    dashboard_path=path,
-                    sound_url=url,
-                    volume=int(user_input.get("volume", current["volume"])),
-                    loop=user_input.get("loop", current["loop"]),
-                )
-                return self.async_create_entry(data={})
+                self._pending_data = {
+                    "dashboard_path": path,
+                    "volume": user_input.get("volume", current["volume"]),
+                    "loop": user_input.get("loop", current["loop"]),
+                }
+                self._browse_origin = "edit"
+                current_url = current.get("sound_url", "")
+                self._browse_current_dir = ""
+                if current_url.startswith("/local/"):
+                    rel_path = current_url[len("/local/"):]
+                    parent = str(Path(rel_path).parent)
+                    if parent != ".":
+                        self._browse_current_dir = parent
+                return await self.async_step_browse_sound()
 
         dashboard_opts = _discover_dashboards(self.hass)
-        sound_opts = await self.hass.async_add_executor_job(
-            _discover_sound_files_sync, self.hass.config.path("www")
-        )
 
         schema = vol.Schema(
             {
-                vol.Required("dashboard_path", default=current["dashboard_path"]): _build_dashboard_selector(dashboard_opts),
-                vol.Required("sound_url", default=current["sound_url"]): _build_sound_selector(sound_opts),
+                vol.Required(
+                    "dashboard_path", default=current["dashboard_path"]
+                ): _build_dashboard_selector(dashboard_opts),
                 vol.Optional("volume", default=current["volume"]): _VOLUME_SELECTOR,
                 vol.Optional("loop", default=current["loop"]): BooleanSelector(),
             }
@@ -301,6 +315,91 @@ class DashboardSoundOptionsFlow(OptionsFlow):
             data_schema=schema,
             errors=errors,
         )
+
+    # -- step: interactive file browser --------------------------------------
+
+    async def async_step_browse_sound(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Navigate the www directory tree and select an audio file."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            selected = user_input.get("selected_path", "").strip()
+
+            if selected == _NAV_UP:
+                parent = str(Path(self._browse_current_dir).parent)
+                self._browse_current_dir = "" if parent == "." else parent
+                return await self.async_step_browse_sound()
+
+            if selected.startswith(_NAV_DIR_PREFIX):
+                self._browse_current_dir = selected[len(_NAV_DIR_PREFIX):]
+                return await self.async_step_browse_sound()
+
+            if selected:
+                self._pending_data["sound_url"] = selected
+                return await self._async_save_mapping()
+
+            errors["selected_path"] = "url_required"
+
+        www_path = self.hass.config.path("www")
+        folders, files = await self.hass.async_add_executor_job(
+            _scan_directory_sync, www_path, self._browse_current_dir
+        )
+
+        options: list[dict[str, str]] = []
+
+        if self._browse_current_dir:
+            options.append({"value": _NAV_UP, "label": "⬆ .."})
+
+        options.extend(folders)
+        options.extend(files)
+
+        selector = SelectSelector(
+            SelectSelectorConfig(
+                options=options,
+                custom_value=True,
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+
+        display_path = (
+            f"/config/www/{self._browse_current_dir}"
+            if self._browse_current_dir
+            else "/config/www"
+        )
+
+        schema = vol.Schema({vol.Required("selected_path"): selector})
+        return self.async_show_form(
+            step_id="browse_sound",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"current_path": display_path},
+        )
+
+    # -- persistence helper --------------------------------------------------
+
+    async def _async_save_mapping(self) -> ConfigFlowResult:
+        """Persist the pending mapping data to the registry."""
+        data = self._pending_data
+
+        if self._browse_origin == "edit" and self._edit_mapping_id:
+            await self._registry.async_update(
+                self._edit_mapping_id,
+                dashboard_path=data["dashboard_path"],
+                sound_url=data["sound_url"],
+                volume=int(data.get("volume", DEFAULT_VOLUME)),
+                loop=data.get("loop", DEFAULT_LOOP),
+            )
+        else:
+            await self._registry.async_add(
+                dashboard_path=data["dashboard_path"],
+                sound_url=data["sound_url"],
+                volume=int(data.get("volume", DEFAULT_VOLUME)),
+                loop=data.get("loop", DEFAULT_LOOP),
+            )
+
+        return self.async_create_entry(data={})
 
     # -- step 2c: remove an existing mapping ---------------------------------
 
@@ -318,9 +417,7 @@ class DashboardSoundOptionsFlow(OptionsFlow):
             m["id"]: f"{m['dashboard_path']}  →  {m['sound_url']}"
             for m in mappings
         }
-        schema = vol.Schema(
-            {vol.Required("mapping_id"): vol.In(options)}
-        )
+        schema = vol.Schema({vol.Required("mapping_id"): vol.In(options)})
         return self.async_show_form(
             step_id="remove_mapping",
             data_schema=schema,

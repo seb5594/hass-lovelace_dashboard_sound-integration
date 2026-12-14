@@ -21,16 +21,14 @@
       },
       "add_mapping": {
         "title": "Add sound mapping",
-        "description": "Assign an audio file to a dashboard.\n\nSelect a dashboard from the dropdown or type a custom path. Sound files from `/config/www/` are listed automatically — you can also enter any URL manually.",
+        "description": "Select a dashboard and configure playback settings.\n\nYou will browse for the audio file in the next step.",
         "data": {
           "dashboard_path": "Dashboard",
-          "sound_url": "Sound file",
           "volume": "Volume",
           "loop": "Loop"
         },
         "data_description": {
           "dashboard_path": "Select a dashboard or type a path, e.g. /lovelace/0",
-          "sound_url": "Select a file from /config/www/ or type a URL",
           "volume": "Playback volume (0 – 100 %)",
           "loop": "Repeat the sound continuously"
         }
@@ -43,18 +41,26 @@
       },
       "edit_mapping_detail": {
         "title": "Edit sound mapping",
-        "description": "Change the settings of the selected mapping.\n\nSelect a dashboard or sound file from the dropdown, or type a custom value.",
+        "description": "Change the dashboard and playback settings.\n\nYou will browse for the audio file in the next step.",
         "data": {
           "dashboard_path": "Dashboard",
-          "sound_url": "Sound file",
           "volume": "Volume",
           "loop": "Loop"
         },
         "data_description": {
           "dashboard_path": "Select a dashboard or type a path, e.g. /lovelace/0",
-          "sound_url": "Select a file from /config/www/ or type a URL",
           "volume": "Playback volume (0 – 100 %)",
           "loop": "Repeat the sound continuously"
+        }
+      },
+      "browse_sound": {
+        "title": "Select audio file",
+        "description": "Current folder: `{current_path}`\n\nSelect an audio file or open a subfolder. You can also type a URL directly.",
+        "data": {
+          "selected_path": "File or folder"
+        },
+        "data_description": {
+          "selected_path": "Pick a file, open a folder, or type a custom URL"
         }
       },
       "remove_mapping": {
@@ -69,7 +75,7 @@
     },
     "error": {
       "path_required": "A dashboard path is required.",
-      "url_required": "A sound URL is required."
+      "url_required": "A sound file or URL is required."
     }
   }
 }

@@ -21,16 +21,14 @@
       },
       "add_mapping": {
         "title": "Sound-Zuordnung hinzufügen",
-        "description": "Weise einem Dashboard eine Audiodatei zu.\n\nWähle ein Dashboard aus der Liste oder gib einen eigenen Pfad ein. Audiodateien aus `/config/www/` werden automatisch aufgelistet — du kannst auch manuell eine URL eingeben.",
+        "description": "Wähle ein Dashboard und konfiguriere die Wiedergabe-Einstellungen.\n\nIm nächsten Schritt kannst du die Audiodatei auswählen.",
         "data": {
           "dashboard_path": "Dashboard",
-          "sound_url": "Audiodatei",
           "volume": "Lautstärke",
           "loop": "Dauerschleife"
         },
         "data_description": {
           "dashboard_path": "Wähle ein Dashboard oder gib einen Pfad ein, z. B. /lovelace/0",
-          "sound_url": "Wähle eine Datei aus /config/www/ oder gib eine URL ein",
           "volume": "Wiedergabelautstärke (0 – 100 %)",
           "loop": "Sound endlos wiederholen"
         }
@@ -43,18 +41,26 @@
       },
       "edit_mapping_detail": {
         "title": "Sound-Zuordnung bearbeiten",
-        "description": "Ändere die Einstellungen der ausgewählten Zuordnung.\n\nWähle ein Dashboard oder eine Audiodatei aus der Liste, oder gib einen eigenen Wert ein.",
+        "description": "Ändere das Dashboard und die Wiedergabe-Einstellungen.\n\nIm nächsten Schritt kannst du die Audiodatei ändern.",
         "data": {
           "dashboard_path": "Dashboard",
-          "sound_url": "Audiodatei",
           "volume": "Lautstärke",
           "loop": "Dauerschleife"
         },
         "data_description": {
           "dashboard_path": "Wähle ein Dashboard oder gib einen Pfad ein, z. B. /lovelace/0",
-          "sound_url": "Wähle eine Datei aus /config/www/ oder gib eine URL ein",
           "volume": "Wiedergabelautstärke (0 – 100 %)",
           "loop": "Sound endlos wiederholen"
+        }
+      },
+      "browse_sound": {
+        "title": "Audiodatei auswählen",
+        "description": "Aktueller Ordner: `{current_path}`\n\nWähle eine Datei aus oder öffne einen Unterordner. Du kannst auch eine URL direkt eingeben.",
+        "data": {
+          "selected_path": "Datei oder Ordner"
+        },
+        "data_description": {
+          "selected_path": "Wähle eine Datei, öffne einen Ordner oder gib eine URL ein"
         }
       },
       "remove_mapping": {
@@ -69,7 +75,7 @@
     },
     "error": {
       "path_required": "Ein Dashboard-Pfad ist erforderlich.",
-      "url_required": "Eine Sound-URL ist erforderlich."
+      "url_required": "Eine Audiodatei oder URL ist erforderlich."
     }
   }
 }

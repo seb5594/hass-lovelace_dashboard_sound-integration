@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2026.12.14.2
+
+- 📂 Interactive file browser — navigate folders inside `/config/www/` step by step.
+- 📄 All file types are now shown in the browser (audio files highlighted).
+- ⬆️ Parent folder navigation with back button.
+- 🔗 Custom URL input remains available as fallback.
+
 ## 2026.12.14.1
 
 - ✏️ Edit existing sound mappings via the options flow.
