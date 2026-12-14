@@ -22,6 +22,27 @@ class AudioEngine {
     /** @type {HTMLAudioElement | null} */
     this._audio = null;
     this._pendingInteraction = false;
+    this._baseUrl = "";
+  }
+
+  /** @param {string} baseUrl – HA base URL (may be empty) */
+  setBaseUrl(baseUrl) {
+    this._baseUrl = (baseUrl || "").replace(/\/+$/, "");
+  }
+
+  /**
+   * Resolve a sound URL against the HA base path.  Absolute URLs (http(s))
+   * are kept as-is; root-relative paths like ``/local/…`` get the HA base
+   * URL prepended so they work behind reverse proxies and ingress.
+   *
+   * @param {string} url
+   * @returns {string}
+   */
+  _resolveUrl(url) {
+    if (!url) return url;
+    if (/^https?:\/\//i.test(url)) return url;
+    if (this._baseUrl && url.startsWith("/")) return this._baseUrl + url;
+    return url;
   }
 
   /**
@@ -35,7 +56,7 @@ class AudioEngine {
   play(url, volume, loop) {
     this.stop();
 
-    this._audio = new Audio(url);
+    this._audio = new Audio(this._resolveUrl(url));
     this._audio.volume = Math.max(0, Math.min(1, volume / 100));
     this._audio.loop = loop;
     this._audio.preload = "auto";
@@ -160,6 +181,7 @@ class ConfigBridge {
   async init() {
     const hass = await this._getHass();
     this._connection = hass.connection;
+    this.hassUrl = hass.hassUrl || "";
     await this.refresh();
   }
 
@@ -242,6 +264,7 @@ class DashboardSoundController {
 
   async start() {
     await this._config.init();
+    this._audio.setBaseUrl(this._config.hassUrl);
 
     this._nav = new NavigationObserver((path) => this._onNavigate(path));
 
