@@ -15,6 +15,7 @@
       "init": {
         "menu_options": {
           "add_mapping": "Add a new sound mapping",
+          "edit_mapping": "Edit a sound mapping",
           "remove_mapping": "Remove a sound mapping"
         }
       },
@@ -34,12 +35,37 @@
           "loop": "Repeat the sound continuously"
         }
       },
+      "edit_mapping": {
+        "title": "Edit sound mapping",
+        "data": {
+          "mapping_id": "Mapping to edit"
+        }
+      },
+      "edit_mapping_detail": {
+        "title": "Edit sound mapping",
+        "description": "Change the settings of the selected mapping.",
+        "data": {
+          "dashboard_path": "Dashboard path",
+          "sound_url": "Sound URL",
+          "volume": "Volume",
+          "loop": "Loop"
+        },
+        "data_description": {
+          "dashboard_path": "URL path of the target dashboard, e.g. /lovelace/0",
+          "sound_url": "URL of the audio file, e.g. /local/sounds/jingle.mp3",
+          "volume": "Playback volume (0 – 100 %)",
+          "loop": "Repeat the sound continuously"
+        }
+      },
       "remove_mapping": {
         "title": "Remove sound mapping",
         "data": {
           "mapping_id": "Mapping to remove"
         }
       }
+    },
+    "abort": {
+      "mapping_not_found": "The selected mapping no longer exists."
     },
     "error": {
       "path_required": "A dashboard path is required.",

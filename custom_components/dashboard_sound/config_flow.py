@@ -90,6 +90,7 @@ class DashboardSoundOptionsFlow(OptionsFlow):
     def __init__(self, config_entry: ConfigEntry) -> None:
         super().__init__()
         self._entry = config_entry
+        self._edit_mapping_id: str | None = None
 
     @property
     def _registry(self) -> SoundRegistry:
@@ -103,7 +104,7 @@ class DashboardSoundOptionsFlow(OptionsFlow):
         """Show a menu with available actions."""
         menu_options = ["add_mapping"]
         if self._registry.get_all():
-            menu_options.append("remove_mapping")
+            menu_options.extend(["edit_mapping", "remove_mapping"])
         return self.async_show_menu(step_id="init", menu_options=menu_options)
 
     # -- step 2a: add a new mapping ------------------------------------------
@@ -146,7 +147,76 @@ class DashboardSoundOptionsFlow(OptionsFlow):
             errors=errors,
         )
 
-    # -- step 2b: remove an existing mapping ---------------------------------
+    # -- step 2b: edit an existing mapping (select) --------------------------
+
+    async def async_step_edit_mapping(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user pick a mapping to edit."""
+        mappings = self._registry.get_all()
+
+        if user_input is not None:
+            self._edit_mapping_id = user_input["mapping_id"]
+            return await self.async_step_edit_mapping_detail()
+
+        options = {
+            m["id"]: f"{m['dashboard_path']}  →  {m['sound_url']}"
+            for m in mappings
+        }
+        schema = vol.Schema(
+            {vol.Required("mapping_id"): vol.In(options)}
+        )
+        return self.async_show_form(
+            step_id="edit_mapping",
+            data_schema=schema,
+        )
+
+    # -- step 2b-detail: edit mapping fields ---------------------------------
+
+    async def async_step_edit_mapping_detail(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the editable fields of the selected mapping."""
+        errors: dict[str, str] = {}
+        current = self._registry.get(self._edit_mapping_id)  # type: ignore[arg-type]
+
+        if current is None:
+            return self.async_abort(reason="mapping_not_found")
+
+        if user_input is not None:
+            path = user_input.get("dashboard_path", "").strip()
+            url = user_input.get("sound_url", "").strip()
+
+            if not path:
+                errors["dashboard_path"] = "path_required"
+            if not url:
+                errors["sound_url"] = "url_required"
+
+            if not errors:
+                await self._registry.async_update(
+                    self._edit_mapping_id,  # type: ignore[arg-type]
+                    dashboard_path=path,
+                    sound_url=url,
+                    volume=int(user_input.get("volume", current["volume"])),
+                    loop=user_input.get("loop", current["loop"]),
+                )
+                return self.async_create_entry(data={})
+
+        schema = vol.Schema(
+            {
+                vol.Required("dashboard_path", default=current["dashboard_path"]): _PATH_SELECTOR,
+                vol.Required("sound_url", default=current["sound_url"]): _URL_SELECTOR,
+                vol.Optional("volume", default=current["volume"]): _VOLUME_SELECTOR,
+                vol.Optional("loop", default=current["loop"]): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="edit_mapping_detail",
+            data_schema=schema,
+            errors=errors,
+        )
+
+    # -- step 2c: remove an existing mapping ---------------------------------
 
     async def async_step_remove_mapping(
         self, user_input: dict[str, Any] | None = None

@@ -15,6 +15,7 @@
       "init": {
         "menu_options": {
           "add_mapping": "Neue Sound-Zuordnung hinzufügen",
+          "edit_mapping": "Sound-Zuordnung bearbeiten",
           "remove_mapping": "Sound-Zuordnung entfernen"
         }
       },
@@ -34,12 +35,37 @@
           "loop": "Sound endlos wiederholen"
         }
       },
+      "edit_mapping": {
+        "title": "Sound-Zuordnung bearbeiten",
+        "data": {
+          "mapping_id": "Zu bearbeitende Zuordnung"
+        }
+      },
+      "edit_mapping_detail": {
+        "title": "Sound-Zuordnung bearbeiten",
+        "description": "Ändere die Einstellungen der ausgewählten Zuordnung.",
+        "data": {
+          "dashboard_path": "Dashboard-Pfad",
+          "sound_url": "Sound-URL",
+          "volume": "Lautstärke",
+          "loop": "Dauerschleife"
+        },
+        "data_description": {
+          "dashboard_path": "URL-Pfad des Dashboards, z. B. /lovelace/0",
+          "sound_url": "URL der Audiodatei, z. B. /local/sounds/jingle.mp3",
+          "volume": "Wiedergabelautstärke (0 – 100 %)",
+          "loop": "Sound endlos wiederholen"
+        }
+      },
       "remove_mapping": {
         "title": "Sound-Zuordnung entfernen",
         "data": {
           "mapping_id": "Zu löschende Zuordnung"
         }
       }
+    },
+    "abort": {
+      "mapping_not_found": "Die ausgewählte Zuordnung existiert nicht mehr."
     },
     "error": {
       "path_required": "Ein Dashboard-Pfad ist erforderlich.",
