@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2026.12.14.3
+
+- 🔧 Fix `/local/` paths not resolving behind reverse proxies and ingress.
+- 🌐 Audio URLs are now resolved against the HA base URL automatically.
+
 ## 2026.12.14.2
 
 - 📂 Interactive file browser — navigate folders inside `/config/www/` step by step.
