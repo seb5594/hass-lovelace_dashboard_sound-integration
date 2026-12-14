@@ -1,4 +1,4 @@
-"""The integration inside a genuine Home Assistant core.
+"""Tests that run inside a genuine Home Assistant core.
 
 They need Home Assistant and pytest-homeassistant-custom-component. The shared
 engine installs both for every release the Compatibility workflow lists; to run them
@@ -22,6 +22,7 @@ async def test_user_flow_creates_the_single_entry_and_refuses_a_second(hass):
     assert result["type"] == "form"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
+    assert result["title"] == "Dashboard Sound"
     await hass.async_block_till_done()
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert again["type"] == "abort" and again["reason"] == "already_configured"
@@ -34,3 +35,14 @@ async def test_entry_loads_and_unloads(hass):
     assert entry.state is ConfigEntryState.LOADED
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_options_flow_shows_menu(hass):
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] == "menu"
+    assert "add_mapping" in result.get("menu_options", [])

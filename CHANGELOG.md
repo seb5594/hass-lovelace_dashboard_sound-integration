@@ -2,8 +2,15 @@
 
 ## Unreleased
 
-- Requires Home Assistant 2024.4 or newer (`ConfigFlowResult`); real Home Assistant tests and a Compatibility workflow check every release from there.
+## 2026.12.14
 
-## 0.1.0
-
-- ✨ Initial version created from the integration template.
+- ✨ Initial release.
+- 🏗️ Four-layer architecture: Presentation → API → Domain → Infrastructure.
+- 🔊 Play audio files automatically when a Lovelace dashboard is opened.
+- 🔁 Per-mapping loop mode for continuous playback.
+- 🎚️ Per-mapping volume control (0 – 100 %).
+- ⚙️ Options flow for adding and removing dashboard ↔ sound mappings.
+- 🔌 WebSocket API for advanced users and automations.
+- 🌐 Full English and German translations.
+- 📱 Handles browser autoplay policy (deferred playback on first interaction).
+- 🏠 Compatible with Home Assistant 2024.4+.

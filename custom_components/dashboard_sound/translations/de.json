@@ -1,0 +1,49 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dashboard Sound",
+        "description": "Spielt automatisch Audiodateien ab, wenn ein Lovelace-Dashboard geöffnet wird.\n\nNach der Einrichtung können über **Konfigurieren** Dashboard-Sound-Zuordnungen hinzugefügt werden."
+      }
+    },
+    "abort": {
+      "already_configured": "Dashboard Sound ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "add_mapping": "Neue Sound-Zuordnung hinzufügen",
+          "remove_mapping": "Sound-Zuordnung entfernen"
+        }
+      },
+      "add_mapping": {
+        "title": "Sound-Zuordnung hinzufügen",
+        "description": "Weise einem Dashboard eine Audiodatei zu. Der **Pfad** ist der URL-Pfad aus der Adresszeile, z. B. `/lovelace/0` oder `/dashboard-wohnzimmer`.\n\nAudiodateien gehören in `/config/www/` und sind unter `/local/<Dateiname>` erreichbar.",
+        "data": {
+          "dashboard_path": "Dashboard-Pfad",
+          "sound_url": "Sound-URL",
+          "volume": "Lautstärke",
+          "loop": "Dauerschleife"
+        },
+        "data_description": {
+          "dashboard_path": "URL-Pfad des Dashboards, z. B. /lovelace/0",
+          "sound_url": "URL der Audiodatei, z. B. /local/sounds/jingle.mp3",
+          "volume": "Wiedergabelautstärke (0 – 100 %)",
+          "loop": "Sound endlos wiederholen"
+        }
+      },
+      "remove_mapping": {
+        "title": "Sound-Zuordnung entfernen",
+        "data": {
+          "mapping_id": "Zu löschende Zuordnung"
+        }
+      }
+    },
+    "error": {
+      "path_required": "Ein Dashboard-Pfad ist erforderlich.",
+      "url_required": "Eine Sound-URL ist erforderlich."
+    }
+  }
+}
