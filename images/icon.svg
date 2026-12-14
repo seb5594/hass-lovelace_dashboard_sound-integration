@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4FC3F7"/>
+      <stop offset="100%" stop-color="#1565C0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded background -->
+  <rect width="256" height="256" rx="52" fill="url(#bg)"/>
+
+  <!-- Dashboard frame (simplified) -->
+  <rect x="36" y="52" width="128" height="100" rx="12" fill="white" opacity="0.25"/>
+  <rect x="42" y="58" width="116" height="88" rx="8" fill="white" opacity="0.9"/>
+
+  <!-- Dashboard content (minimal) -->
+  <rect x="56" y="74" width="56" height="6" rx="3" fill="#1565C0" opacity="0.35"/>
+  <rect x="56" y="88" width="36" height="6" rx="3" fill="#1565C0" opacity="0.2"/>
+  <rect x="56" y="104" width="28" height="20" rx="4" fill="#1565C0" opacity="0.15"/>
+  <rect x="90" y="104" width="28" height="20" rx="4" fill="#1565C0" opacity="0.15"/>
+
+  <!-- Dashboard stand -->
+  <rect x="80" y="152" width="40" height="5" rx="2.5" fill="white" opacity="0.25"/>
+
+  <!-- Speaker -->
+  <g transform="translate(158, 90)">
+    <path d="M0 18 L0 38 L14 38 L32 54 L32 2 L14 18 Z" fill="white" opacity="0.95"/>
+    <path d="M40 16 Q52 28 40 40" stroke="white" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.8"/>
+    <path d="M50 6 Q68 28 50 50" stroke="white" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.55"/>
+  </g>
+
+  <!-- Single musical note -->
+  <g fill="white" opacity="0.6" transform="translate(200, 64)">
+    <ellipse cx="0" cy="0" rx="7" ry="5.5" transform="rotate(-20)"/>
+    <rect x="5" y="-24" width="3" height="24" rx="1.5"/>
+    <path d="M8 -24 Q20 -30 8 -14" stroke="white" stroke-width="2.5" fill="none"/>
+  </g>
+</svg>
