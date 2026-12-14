@@ -1,0 +1,41 @@
+"""Layer 4 – Infrastructure: register the browser-side JavaScript module.
+
+The module is served as a static file and injected into every Home Assistant
+page via *add_extra_js_url*.  It runs silently in the background and only
+activates when the user navigates to a configured dashboard.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.core import HomeAssistant
+
+from .const import FRONTEND_URL
+
+_LOGGER = logging.getLogger(__name__)
+
+_JS_PATH = str(Path(__file__).parent / "frontend" / "dashboard-sound.js")
+
+
+async def async_register_frontend(hass: HomeAssistant) -> None:
+    """Serve the JS file and register it as an extra frontend module."""
+
+    # Register the static path so the browser can fetch the script.
+    # async_register_static_paths (HA ≥ 2024.7) is preferred; fall back to
+    # the synchronous variant for HA 2024.4 – 2024.6.
+    try:
+        from homeassistant.components.http import StaticPathConfig  # noqa: F811
+
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(FRONTEND_URL, _JS_PATH, False)]
+        )
+    except (ImportError, AttributeError):
+        hass.http.register_static_path(FRONTEND_URL, _JS_PATH, False)
+
+    # Tell the frontend to load the script on every page.
+    add_extra_js_url(hass, FRONTEND_URL)
+
+    _LOGGER.debug("Frontend module registered at %s", FRONTEND_URL)

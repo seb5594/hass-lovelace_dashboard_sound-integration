@@ -1,0 +1,171 @@
+"""Layer 4 – Infrastructure: UI-driven configuration.
+
+* **ConfigFlow** – one-click setup that creates the single config entry.
+* **OptionsFlow** – add, edit and remove dashboard ↔ sound mappings via
+  the integration's *Configure* button in *Settings → Integrations*.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .const import DATA_REGISTRY, DEFAULT_LOOP, DEFAULT_VOLUME, DOMAIN, MAX_VOLUME, MIN_VOLUME
+from .sound_registry import SoundRegistry
+
+
+# ---------------------------------------------------------------------------
+#  Config flow – initial setup
+# ---------------------------------------------------------------------------
+
+
+class DashboardSoundConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Create the single Dashboard Sound config entry."""
+
+    VERSION = 1
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show a confirmation form; create the entry on submit."""
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+
+        if user_input is not None:
+            return self.async_create_entry(title="Dashboard Sound", data={})
+
+        return self.async_show_form(step_id="user")
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Link to the options flow for mapping management."""
+        return DashboardSoundOptionsFlow(config_entry)
+
+
+# ---------------------------------------------------------------------------
+#  Options flow – manage mappings
+# ---------------------------------------------------------------------------
+
+_VOLUME_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=MIN_VOLUME,
+        max=MAX_VOLUME,
+        step=5,
+        unit_of_measurement="%",
+        mode=NumberSelectorMode.SLIDER,
+    )
+)
+
+_PATH_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.TEXT)
+)
+
+_URL_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.URL)
+)
+
+
+class DashboardSoundOptionsFlow(OptionsFlow):
+    """Multi-step flow: menu → add / edit / remove mappings."""
+
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        super().__init__()
+        self._entry = config_entry
+
+    @property
+    def _registry(self) -> SoundRegistry:
+        return self.hass.data[DOMAIN][DATA_REGISTRY]
+
+    # -- step 1: main menu ---------------------------------------------------
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show a menu with available actions."""
+        menu_options = ["add_mapping"]
+        if self._registry.get_all():
+            menu_options.append("remove_mapping")
+        return self.async_show_menu(step_id="init", menu_options=menu_options)
+
+    # -- step 2a: add a new mapping ------------------------------------------
+
+    async def async_step_add_mapping(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Collect dashboard path, sound URL, volume and loop preference."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            path = user_input.get("dashboard_path", "").strip()
+            url = user_input.get("sound_url", "").strip()
+
+            if not path:
+                errors["dashboard_path"] = "path_required"
+            if not url:
+                errors["sound_url"] = "url_required"
+
+            if not errors:
+                await self._registry.async_add(
+                    dashboard_path=path,
+                    sound_url=url,
+                    volume=int(user_input.get("volume", DEFAULT_VOLUME)),
+                    loop=user_input.get("loop", DEFAULT_LOOP),
+                )
+                return self.async_create_entry(data={})
+
+        schema = vol.Schema(
+            {
+                vol.Required("dashboard_path"): _PATH_SELECTOR,
+                vol.Required("sound_url"): _URL_SELECTOR,
+                vol.Optional("volume", default=DEFAULT_VOLUME): _VOLUME_SELECTOR,
+                vol.Optional("loop", default=DEFAULT_LOOP): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="add_mapping",
+            data_schema=schema,
+            errors=errors,
+        )
+
+    # -- step 2b: remove an existing mapping ---------------------------------
+
+    async def async_step_remove_mapping(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user pick a mapping to delete."""
+        mappings = self._registry.get_all()
+
+        if user_input is not None:
+            await self._registry.async_remove(user_input["mapping_id"])
+            return self.async_create_entry(data={})
+
+        options = {
+            m["id"]: f"{m['dashboard_path']}  →  {m['sound_url']}"
+            for m in mappings
+        }
+        schema = vol.Schema(
+            {vol.Required("mapping_id"): vol.In(options)}
+        )
+        return self.async_show_form(
+            step_id="remove_mapping",
+            data_schema=schema,
+        )

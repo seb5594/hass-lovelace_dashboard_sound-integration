@@ -1,7 +1,7 @@
 {
-  "name": "Example Integration",
+  "name": "Dashboard Sound",
   "homeassistant": "2024.4.0",
   "render_readme": true,
   "zip_release": true,
-  "filename": "example_integration.zip"
+  "filename": "dashboard_sound.zip"
 }
