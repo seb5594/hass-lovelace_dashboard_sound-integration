@@ -55,12 +55,22 @@
       },
       "browse_sound": {
         "title": "Audiodatei auswählen",
-        "description": "Aktueller Ordner: `{current_path}`\n\nWähle eine Datei aus oder öffne einen Unterordner. Du kannst auch eine URL direkt eingeben.",
+        "description": "Aktueller Ordner: `{current_path}`\n\nWähle eine Audiodatei aus oder öffne einen Unterordner.",
         "data": {
           "selected_path": "Datei oder Ordner"
         },
         "data_description": {
-          "selected_path": "Wähle eine Datei, öffne einen Ordner oder gib eine URL ein"
+          "selected_path": "Wähle eine Datei oder öffne einen Ordner"
+        }
+      },
+      "enter_custom_url": {
+        "title": "URL manuell eingeben",
+        "description": "Gib die vollständige URL oder den Pfad zur Audiodatei ein.",
+        "data": {
+          "sound_url": "Sound-URL"
+        },
+        "data_description": {
+          "sound_url": "z. B. /local/sounds/jingle.mp3 oder https://example.com/sound.mp3"
         }
       },
       "remove_mapping": {

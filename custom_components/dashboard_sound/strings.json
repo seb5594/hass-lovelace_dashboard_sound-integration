@@ -55,12 +55,22 @@
       },
       "browse_sound": {
         "title": "Select audio file",
-        "description": "Current folder: `{current_path}`\n\nSelect an audio file or open a subfolder. You can also type a URL directly.",
+        "description": "Current folder: `{current_path}`\n\nSelect an audio file or open a subfolder.",
         "data": {
           "selected_path": "File or folder"
         },
         "data_description": {
-          "selected_path": "Pick a file, open a folder, or type a custom URL"
+          "selected_path": "Pick a file or open a folder"
+        }
+      },
+      "enter_custom_url": {
+        "title": "Enter URL manually",
+        "description": "Type the full URL or path to the audio file.",
+        "data": {
+          "sound_url": "Sound URL"
+        },
+        "data_description": {
+          "sound_url": "e.g. /local/sounds/jingle.mp3 or https://example.com/sound.mp3"
         }
       },
       "remove_mapping": {

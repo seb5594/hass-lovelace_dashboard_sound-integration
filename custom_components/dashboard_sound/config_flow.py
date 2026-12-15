@@ -31,6 +31,9 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from .const import DATA_REGISTRY, DEFAULT_LOOP, DEFAULT_VOLUME, DOMAIN, MAX_VOLUME, MIN_VOLUME
@@ -38,8 +41,7 @@ from .sound_registry import SoundRegistry
 
 _AUDIO_SUFFIXES = frozenset({".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".webm"})
 
-_NAV_DIR_PREFIX = "__dir__/"
-_NAV_UP = "__up__"
+_CUSTOM_URL = "__custom_url__"
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +82,11 @@ def _discover_dashboards(hass: HomeAssistant) -> list[dict[str, str]]:
 def _scan_directory_sync(
     www_root: str, relative_dir: str
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
-    """Scan a single directory level for subfolders and audio files."""
+    """Scan a single directory level for subfolders and audio files.
+
+    Folder values use a trailing ``/`` so the caller can distinguish them
+    from file selections without internal prefixes.
+    """
     root = Path(www_root)
     target = root / relative_dir if relative_dir else root
 
@@ -99,9 +105,8 @@ def _scan_directory_sync(
         if entry.name.startswith("."):
             continue
         if entry.is_dir():
-            rel = str(entry.relative_to(root))
             folders.append({
-                "value": f"{_NAV_DIR_PREFIX}{rel}",
+                "value": f"{entry.name}/",
                 "label": f"\U0001f4c1 {entry.name}",
             })
         elif entry.is_file():
@@ -327,14 +332,22 @@ class DashboardSoundOptionsFlow(OptionsFlow):
         if user_input is not None:
             selected = user_input.get("selected_path", "").strip()
 
-            if selected == _NAV_UP:
+            if selected == "..":
                 parent = str(Path(self._browse_current_dir).parent)
                 self._browse_current_dir = "" if parent == "." else parent
                 return await self.async_step_browse_sound()
 
-            if selected.startswith(_NAV_DIR_PREFIX):
-                self._browse_current_dir = selected[len(_NAV_DIR_PREFIX):]
+            if selected.endswith("/") and not selected.startswith("/"):
+                folder_name = selected.rstrip("/")
+                self._browse_current_dir = (
+                    f"{self._browse_current_dir}/{folder_name}"
+                    if self._browse_current_dir
+                    else folder_name
+                )
                 return await self.async_step_browse_sound()
+
+            if selected == _CUSTOM_URL:
+                return await self.async_step_enter_custom_url()
 
             if selected:
                 self._pending_data["sound_url"] = selected
@@ -350,15 +363,16 @@ class DashboardSoundOptionsFlow(OptionsFlow):
         options: list[dict[str, str]] = []
 
         if self._browse_current_dir:
-            options.append({"value": _NAV_UP, "label": "⬆ .."})
+            options.append({"value": "..", "label": "⬆ .."})
 
         options.extend(folders)
         options.extend(files)
+        options.append({"value": _CUSTOM_URL, "label": "✏ URL eingeben ..."})
 
         selector = SelectSelector(
             SelectSelectorConfig(
                 options=options,
-                custom_value=True,
+                custom_value=False,
                 mode=SelectSelectorMode.DROPDOWN,
             )
         )
@@ -375,6 +389,35 @@ class DashboardSoundOptionsFlow(OptionsFlow):
             data_schema=schema,
             errors=errors,
             description_placeholders={"current_path": display_path},
+        )
+
+    # -- step: manual URL entry ----------------------------------------------
+
+    async def async_step_enter_custom_url(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Accept a manually typed sound URL or path."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            url = user_input.get("sound_url", "").strip()
+            if not url:
+                errors["sound_url"] = "url_required"
+            else:
+                self._pending_data["sound_url"] = url
+                return await self._async_save_mapping()
+
+        schema = vol.Schema(
+            {
+                vol.Required("sound_url"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.URL)
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="enter_custom_url",
+            data_schema=schema,
+            errors=errors,
         )
 
     # -- persistence helper --------------------------------------------------
