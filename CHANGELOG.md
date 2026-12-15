@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2026.12.15
+
+- 🔧 Fix file browser showing internal prefixes (`__dir__/`) instead of clean names.
+- 📂 Folder values now display as readable names (e.g. `alexa_tts/`).
+- ✏️ Separate "Enter URL manually" step for custom sound URLs.
+- 🚫 Removed `custom_value` from browse dropdown to prevent raw value display.
+
 ## 2026.12.14.3
 
 - 🔧 Fix `/local/` paths not resolving behind reverse proxies and ingress.
