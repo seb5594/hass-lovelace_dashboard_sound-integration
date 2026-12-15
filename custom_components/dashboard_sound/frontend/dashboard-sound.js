@@ -13,6 +13,8 @@
  *   DashboardSoundController – orchestrates the three above
  */
 
+const _TAG = "[Dashboard Sound]";
+
 /* -----------------------------------------------------------------------
  *  AudioEngine – manages a single <audio> element
  * -------------------------------------------------------------------- */
@@ -28,6 +30,7 @@ class AudioEngine {
   /** @param {string} baseUrl – HA base URL (may be empty) */
   setBaseUrl(baseUrl) {
     this._baseUrl = (baseUrl || "").replace(/\/+$/, "");
+    console.debug(_TAG, "Base URL set to:", this._baseUrl || "(empty)");
   }
 
   /**
@@ -59,18 +62,34 @@ class AudioEngine {
     this.stop();
 
     const resolved = this._resolveUrl(url);
+    console.info(_TAG, "Playing:", resolved, "| volume:", volume, "| loop:", loop);
+
     this._audio = new Audio(resolved);
     this._audio.volume = Math.max(0, Math.min(1, volume / 100));
     this._audio.loop = loop;
     this._audio.preload = "auto";
 
+    this._audio.oncanplaythrough = () => {
+      console.debug(_TAG, "Audio loaded and ready:", resolved);
+    };
+
     this._audio.onerror = () => {
-      console.warn("[Dashboard Sound] Failed to load audio:", resolved);
+      const code = this._audio && this._audio.error
+        ? this._audio.error.code
+        : "unknown";
+      console.error(_TAG, "Failed to load audio:", resolved, "| error code:", code);
     };
 
     const promise = this._audio.play();
     if (promise) {
-      promise.catch(() => this._deferUntilInteraction(url, volume, loop));
+      promise
+        .then(() => {
+          console.info(_TAG, "Playback started successfully");
+        })
+        .catch((err) => {
+          console.warn(_TAG, "Autoplay blocked:", err.message, "– deferring until interaction");
+          this._deferUntilInteraction(url, volume, loop);
+        });
     }
   }
 
@@ -103,10 +122,11 @@ class AudioEngine {
     const handler = () => {
       this._pendingInteraction = false;
       this._removeInteractionListeners();
+      console.info(_TAG, "User interaction detected – retrying playback");
       this.play(url, volume, loop);
     };
 
-    for (const evt of ["pointerdown", "keydown"]) {
+    for (const evt of ["click", "touchstart", "pointerdown", "keydown"]) {
       window.addEventListener(evt, handler, { once: true, capture: true });
     }
 
@@ -115,7 +135,7 @@ class AudioEngine {
 
   _removeInteractionListeners() {
     if (!this._interactionHandler) return;
-    for (const evt of ["pointerdown", "keydown"]) {
+    for (const evt of ["click", "touchstart", "pointerdown", "keydown"]) {
       window.removeEventListener(evt, this._interactionHandler, { capture: true });
     }
     this._interactionHandler = null;
@@ -140,6 +160,7 @@ class NavigationObserver {
       const path = location.pathname;
       if (path !== this._currentPath) {
         this._currentPath = path;
+        console.debug(_TAG, "Navigation detected (location-changed):", path);
         this._onChange(path);
       }
     };
@@ -151,6 +172,7 @@ class NavigationObserver {
       const path = location.pathname;
       if (path !== this._currentPath) {
         this._currentPath = path;
+        console.debug(_TAG, "Navigation detected (popstate):", path);
         this._onChange(path);
       }
     };
@@ -190,20 +212,29 @@ class ConfigBridge {
     const hass = await this._getHass();
     this._connection = hass.connection;
 
-    this.hassUrl = hass.hassUrl || hass.connection.options?.hassUrl || "";
+    this.hassUrl = hass.hassUrl
+      || (hass.connection && hass.connection.options && hass.connection.options.hassUrl)
+      || window.location.origin
+      || "";
 
+    console.debug(_TAG, "Resolved HA URL:", this.hassUrl);
     await this.refresh();
   }
 
   /** Reload the mapping list from the backend. */
   async refresh() {
-    if (!this._connection) return;
+    if (!this._connection) {
+      console.warn(_TAG, "No WebSocket connection – cannot fetch config");
+      return;
+    }
     try {
       const result = await this._connection.sendMessagePromise({
         type: "dashboard_sound/config",
       });
       this.mappings = result.mappings || [];
-    } catch {
+      console.debug(_TAG, "Loaded", this.mappings.length, "mapping(s):", JSON.stringify(this.mappings));
+    } catch (err) {
+      console.error(_TAG, "Failed to fetch config:", err);
       this.mappings = [];
     }
   }
@@ -268,12 +299,14 @@ class DashboardSoundController {
   }
 
   async start() {
+    console.info(_TAG, "Initializing...");
     await this._config.init();
     this._audio.setBaseUrl(this._config.hassUrl);
 
     this._nav = new NavigationObserver((path) => this._onNavigate(path));
 
     // Evaluate the path the user landed on.
+    console.debug(_TAG, "Initial path:", this._nav.currentPath);
     this._onNavigate(this._nav.currentPath);
   }
 
@@ -285,15 +318,28 @@ class DashboardSoundController {
     const mapping = this._config.findMapping(path);
 
     if (!mapping) {
+      console.debug(_TAG, "No mapping for path:", path);
       this._audio.stop();
       this._activeMapping = null;
       return;
     }
 
-    if (this._activeMapping && this._activeMapping.id === mapping.id && this._audio.isPlaying) {
+    if (
+      this._activeMapping &&
+      this._activeMapping.id === mapping.id &&
+      this._audio.isPlaying
+    ) {
+      console.debug(_TAG, "Same mapping already playing – skipping");
       return;
     }
 
+    console.info(
+      _TAG,
+      "Matched mapping:",
+      mapping.dashboard_path,
+      "→",
+      mapping.sound_url
+    );
     this._activeMapping = mapping;
     this._audio.play(mapping.sound_url, mapping.volume, mapping.loop);
   }
@@ -303,7 +349,9 @@ class DashboardSoundController {
  *  Bootstrap
  * -------------------------------------------------------------------- */
 
+console.info(_TAG, "Script loaded");
+
 const controller = new DashboardSoundController();
-controller.start().catch(() => {
-  // Silently fail – the integration might not be loaded (yet).
+controller.start().catch((err) => {
+  console.error(_TAG, "Failed to start:", err);
 });
