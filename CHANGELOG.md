@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2026.12.15.1
+
+- 🔊 Fix audio not playing after adding/editing mappings (config was cached).
+- 🔄 Frontend now reloads mapping configuration on every navigation event.
+- 🎯 Removed session-based playback tracking that blocked replay on revisit.
+- 📝 Manual URL input now accepts `/local/` paths (not just full URLs).
+- 🛡️ Path separator handling hardened for cross-platform consistency.
+
 ## 2026.12.15
 
 - 🔧 Fix file browser showing internal prefixes (`__dir__/`) instead of clean names.
