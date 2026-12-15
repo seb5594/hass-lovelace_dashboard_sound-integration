@@ -33,7 +33,6 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
-    TextSelectorType,
 )
 
 from .const import DATA_REGISTRY, DEFAULT_LOOP, DEFAULT_VOLUME, DOMAIN, MAX_VOLUME, MIN_VOLUME
@@ -110,7 +109,7 @@ def _scan_directory_sync(
                 "label": f"\U0001f4c1 {entry.name}",
             })
         elif entry.is_file():
-            rel = entry.relative_to(root)
+            rel = entry.relative_to(root).as_posix()
             icon = "\U0001f3b5" if entry.suffix.lower() in _AUDIO_SUFFIXES else "\U0001f4c4"
             files.append({
                 "value": f"/local/{rel}",
@@ -409,9 +408,7 @@ class DashboardSoundOptionsFlow(OptionsFlow):
 
         schema = vol.Schema(
             {
-                vol.Required("sound_url"): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.URL)
-                ),
+                vol.Required("sound_url"): TextSelector(TextSelectorConfig()),
             }
         )
         return self.async_show_form(

@@ -41,7 +41,9 @@ class AudioEngine {
   _resolveUrl(url) {
     if (!url) return url;
     if (/^https?:\/\//i.test(url)) return url;
-    if (this._baseUrl && url.startsWith("/")) return this._baseUrl + url;
+    if (url.startsWith("/")) {
+      return this._baseUrl ? this._baseUrl + url : url;
+    }
     return url;
   }
 
@@ -56,10 +58,15 @@ class AudioEngine {
   play(url, volume, loop) {
     this.stop();
 
-    this._audio = new Audio(this._resolveUrl(url));
+    const resolved = this._resolveUrl(url);
+    this._audio = new Audio(resolved);
     this._audio.volume = Math.max(0, Math.min(1, volume / 100));
     this._audio.loop = loop;
     this._audio.preload = "auto";
+
+    this._audio.onerror = () => {
+      console.warn("[Dashboard Sound] Failed to load audio:", resolved);
+    };
 
     const promise = this._audio.play();
     if (promise) {
@@ -170,6 +177,7 @@ class ConfigBridge {
     /** @type {Array<Object>} */
     this.mappings = [];
     this._connection = null;
+    this.hassUrl = "";
   }
 
   /**
@@ -181,7 +189,9 @@ class ConfigBridge {
   async init() {
     const hass = await this._getHass();
     this._connection = hass.connection;
-    this.hassUrl = hass.hassUrl || "";
+
+    this.hassUrl = hass.hassUrl || hass.connection.options?.hassUrl || "";
+
     await this.refresh();
   }
 
@@ -194,7 +204,6 @@ class ConfigBridge {
       });
       this.mappings = result.mappings || [];
     } catch {
-      // Integration unloaded or not yet ready – that is fine.
       this.mappings = [];
     }
   }
@@ -229,7 +238,6 @@ class ConfigBridge {
       };
       if (check()) return;
 
-      // The element may not exist yet during early page load.
       const observer = new MutationObserver(() => {
         if (check()) observer.disconnect();
       });
@@ -238,10 +246,8 @@ class ConfigBridge {
         subtree: true,
       });
 
-      // Safety timeout: stop waiting after 30 s.
       setTimeout(() => {
         observer.disconnect();
-        // Resolve with a stub so the caller doesn't hang forever.
         const el = document.querySelector("home-assistant");
         if (el && el.hass) resolve(el.hass);
       }, 30000);
@@ -259,7 +265,6 @@ class DashboardSoundController {
     this._config = new ConfigBridge();
     this._nav = null;
     this._activeMapping = null;
-    this._sessionKey = "dashboard_sound_played";
   }
 
   async start() {
@@ -274,50 +279,23 @@ class DashboardSoundController {
 
   /* -- private --------------------------------------------------------- */
 
-  _onNavigate(path) {
+  async _onNavigate(path) {
+    await this._config.refresh();
+
     const mapping = this._config.findMapping(path);
 
     if (!mapping) {
-      // Left a mapped dashboard – stop the music.
       this._audio.stop();
       this._activeMapping = null;
       return;
     }
 
-    // Same mapping already playing – do nothing.
     if (this._activeMapping && this._activeMapping.id === mapping.id && this._audio.isPlaying) {
-      return;
-    }
-
-    // Non-looping sound: skip if already played in this browser session.
-    if (!mapping.loop && this._wasPlayedInSession(mapping.id)) {
       return;
     }
 
     this._activeMapping = mapping;
     this._audio.play(mapping.sound_url, mapping.volume, mapping.loop);
-    this._markPlayedInSession(mapping.id);
-  }
-
-  _wasPlayedInSession(mappingId) {
-    try {
-      const played = JSON.parse(sessionStorage.getItem(this._sessionKey) || "[]");
-      return played.includes(mappingId);
-    } catch {
-      return false;
-    }
-  }
-
-  _markPlayedInSession(mappingId) {
-    try {
-      const played = JSON.parse(sessionStorage.getItem(this._sessionKey) || "[]");
-      if (!played.includes(mappingId)) {
-        played.push(mappingId);
-        sessionStorage.setItem(this._sessionKey, JSON.stringify(played));
-      }
-    } catch {
-      // sessionStorage unavailable (e.g. private browsing) – ignore.
-    }
   }
 }
 
