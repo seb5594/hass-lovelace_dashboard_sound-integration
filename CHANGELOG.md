@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2026.12.15.2
+
+- 🔧 Fix browser caching old JS — cache-busting hash appended to script URL.
+- 📱 Improved mobile autoplay handling (added `click` and `touchstart` listeners).
+- 🔍 Debug logging added — open browser console to see `[Dashboard Sound]` messages.
+- 🌐 Fallback to `window.location.origin` when `hass.hassUrl` is unavailable.
+
 ## 2026.12.15.1
 
 - 🔊 Fix audio not playing after adding/editing mappings (config was cached).

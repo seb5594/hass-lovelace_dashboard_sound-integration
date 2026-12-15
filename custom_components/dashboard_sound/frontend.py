@@ -7,6 +7,7 @@ activates when the user navigates to a configured dashboard.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from pathlib import Path
 
@@ -17,7 +18,13 @@ from .const import FRONTEND_URL
 
 _LOGGER = logging.getLogger(__name__)
 
-_JS_PATH = str(Path(__file__).parent / "frontend" / "dashboard-sound.js")
+_JS_FILE = Path(__file__).parent / "frontend" / "dashboard-sound.js"
+_JS_PATH = str(_JS_FILE)
+
+try:
+    _JS_HASH = hashlib.sha256(_JS_FILE.read_bytes()).hexdigest()[:8]
+except OSError:
+    _JS_HASH = "0"
 
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
@@ -47,7 +54,8 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
     # add_extra_js_url requires the frontend component's data key.  In the
     # test harness the frontend component is usually not loaded, so the key
     # is missing – catch that gracefully.
+    cache_busted_url = f"{FRONTEND_URL}?v={_JS_HASH}"
     try:
-        add_extra_js_url(hass, FRONTEND_URL)
+        add_extra_js_url(hass, cache_busted_url)
     except KeyError:
         _LOGGER.debug("Frontend component not loaded; skipping extra JS URL")
